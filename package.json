@@ -82,7 +82,7 @@
         "@vitest/coverage-v8": "^5.1.1",
         "husky": "^9.1.7",
         "lint-staged": "^17.6.0",
-        "oxfmt": "^0.79.0",
+        "oxfmt": "^0.80.0",
         "oxlint": "^1.94.0",
         "oxlint-tsgolint": "^7.0.2008",
         "png-visual-compare": "8.0.0",
