@@ -85,6 +85,9 @@
 - [x] 🟡 📦 DX-001 DX: stricter type-check job for release
     - **Impl:** new tsconfig.strict.json (skipLibCheck:false); npm run build:strict; CI step continue-on-error
     - **Rat:** main tsconfig hides type gaps in pdfjs-dist + @napi-rs/canvas — the most critical integrations
+- [x] 🟢 🐛 CLI-002 CLI: truncate the argument list in the multiple-path usage error
+    - **Impl:** `describePositionals()` in `src/cli.ts` names at most `MAX_LISTED_POSITIONALS` (5) arguments, then appends `and N more`; the total count stays in the message
+    - **Rat:** a shell glob such as `*.pdf` can expand to thousands of paths and flood the terminal with the usage error
 
 ## 🛡️ SEC / QA
 
