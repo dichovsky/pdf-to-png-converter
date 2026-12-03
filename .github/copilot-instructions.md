@@ -39,10 +39,10 @@ The source tree has 11 TypeScript modules:
 | ------------------------- | ----------------------------------------------------------------------------------------- |
 | `src/index.ts`            | Public re-exports only                                                                    |
 | `src/types.ts`            | Public options, output union, rotation, and verbosity                                     |
-| `src/const.ts`            | Defaults, limits, pipeline window, wasm warm-up timeout, pdf.js asset and decoder names   |
+| `src/const.ts`            | Defaults, limits, pipeline window, pdf.js asset and decoder names                         |
 | `src/pdfToPng.ts`         | Validation, planning, scheduling, mode selection, output finalization, document lifecycle |
 | `src/pdfInput.ts`         | Input normalization, ownership, single-handle bounded file reads                          |
-| `src/pdfjsLoader.ts`      | Cached pdf.js import, init parameters, package assets, wasm warning/warm-up, load cleanup |
+| `src/pdfjsLoader.ts`      | Cached pdf.js import, init parameters, package assets, wasm warning, load cleanup         |
 | `src/pageRenderer.ts`     | Metadata, pixel/rotation guards, canvas render/encode/cleanup                             |
 | `src/outputWriter.ts`     | Disk filename validation, folder preparation, realpath defense, exclusive-create writes   |
 | `src/workerPool.ts`       | Worker protocol, dynamic scheduling, main-thread finalization, error/teardown policy      |
@@ -55,7 +55,7 @@ Keep these 11 modules consolidated. Add a new module only when an independent im
 
 1. `pdfToPng()` calls `normalizeOptions()` once (`null` counts as unset; `pagesToProcess` must be a real `Array` and is copied). Unless `returnMetadataOnly` is `true`, `pdfToPng()` resolves a relative `outputFolder` against `process.cwd()` synchronously before its first `await`.
 2. `getPdfFileBuffer()` returns an owned, unshared `Uint8Array` within `maxInputBytes`.
-3. Worker mode saves one copy of the PDF bytes on the main thread. `pdfToPng()` awaits `warmUpWasmDecoders()` before every main-thread `getPdfDocument()` call (issue #288, mozilla/pdf.js#22131; enforced by `__tests__/loader.document.open.call.sites.test.ts`; remove under `BACKLOG.md` ARCH-018). Warm-up runs once per thread on the main thread, ignores errors, and stops blocking after `WASM_WARM_UP_TIMEOUT_MS`. `getPdfDocument()` loads the main document and passes `cMapUrl`, `standardFontDataUrl`, and `wasmUrl` resolved from the installed `pdfjs-dist` package (never from `process.cwd()`).
+3. Worker mode saves one copy of the PDF bytes on the main thread. `getPdfDocument()` loads the main document and passes `cMapUrl`, `standardFontDataUrl`, and `wasmUrl` resolved from the installed `pdfjs-dist` package (never from `process.cwd()`).
 4. `pdfToPng()` filters page numbers, resolves all page filenames, validates disk filenames (including `MAX_FILENAME_LENGTH`), and checks for duplicate names under `outputNameKey()` Unicode folding before creating the output folder. After the metadata-only return and before output-folder creation, `warnIfWasmDecodersMissing()` runs at most once per thread on the main thread.
 5. Metadata mode calls `getPageMetadata()`. Main-thread rendering calls `renderPdfPage()` through `mapLimitOrdered()`. Worker mode calls `renderPagesInWorkerPool()`, where each worker uses the same loader and renderer.
 6. `finalizePage()` adds the public output fields. In file mode, `savePNGfile()` writes files on the main thread in both main-thread and worker rendering modes.
@@ -141,7 +141,7 @@ Key regression areas:
 - Metadata and render dimension parity and resource cleanup on errors
 - Result ordering and deterministic error selection across default, parallel, and worker modes
 - Worker routing spies, document reuse, worker crashes, error serialization (`message`, `name`, `cause`), finalizer failures, and worker termination
-- pdf.js asset layout, WebAssembly decoders and warm-up, golden image comparison, and main/worker byte parity
+- pdf.js asset layout, WebAssembly decoders, golden image comparison, and main/worker byte parity
 - CLI metadata JSON on `stdout`, required `--output-folder`, single `<pdf-file-path>`, `PDF_TO_PNG_PASSWORD`, `stderr` routing of pdf.js logs, `--silent` mode, compiled CLI invocation forms, and package version checks
 
 ## Benchmark
