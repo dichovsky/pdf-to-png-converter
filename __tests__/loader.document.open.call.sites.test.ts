@@ -5,15 +5,10 @@ import { isCallExpression, isFunctionDeclaration, isIdentifier, isMethodDeclarat
 import { afterAll, expect, test } from 'vitest';
 
 /**
- * Every main-thread document must open after the one-time wasm warm-up (CLAUDE.md invariant 11, issue #288): without it a
- * CCITT, JBIG2 or JPEG 2000 conversion can wait forever. Today pdfToPng() awaits warmUpWasmDecoders() right before its
- * getPdfDocument() call, and that ordering is pinned by pdfjs.loader.wasm.warmup.test.ts. This test closes the other gap:
- * a NEW module that opens a document would skip the warm-up unnoticed.
- *
- * Allowed callers of getPdfDocument(): pdfToPng.ts (awaits the warm-up first), pageRenderWorker.ts (one document per
- * worker thread, exempt) and the warm-up itself in pdfjsLoader.ts. If this fails, either await warmUpWasmDecoders()
- * before the new call or add the caller here with the reason it is exempt. getDocument() may only be called from
- * getPdfDocument(), the one funnel.
+ * Pins where pdf.js documents are opened. getDocument() may only be called from getPdfDocument(), the one funnel that
+ * passes the installed cmaps, standard_fonts and wasm folders (CLAUDE.md invariant 9). getPdfDocument() itself has two
+ * callers: pdfToPng.ts on the main thread and pageRenderWorker.ts in each worker thread. If a new caller appears, check
+ * that it pairs the load with loadingTask.destroy() in finally, then add it here.
  */
 
 const SOURCE_DIRECTORY = resolve(__dirname, '..', 'src');
@@ -51,11 +46,10 @@ function callSitesInSource(callee: string): CallSite[] {
         .flatMap((file) => callersOf(callee, join(SOURCE_DIRECTORY, file)).map((caller) => ({ file, caller })));
 }
 
-test('only pdfToPng.ts, pageRenderWorker.ts and the warm-up itself call getPdfDocument', () => {
+test('only pdfToPng.ts and pageRenderWorker.ts call getPdfDocument', () => {
     const sites = callSitesInSource('getPdfDocument');
 
-    expect([...new Set(sites.map((site) => site.file))].sort()).toEqual(['pageRenderWorker.ts', 'pdfToPng.ts', 'pdfjsLoader.ts']);
-    expect(sites.filter((site) => site.file === 'pdfjsLoader.ts').map((site) => site.caller)).toEqual(['decodeWarmUpImages']);
+    expect([...new Set(sites.map((site) => site.file))].sort()).toEqual(['pageRenderWorker.ts', 'pdfToPng.ts']);
 });
 
 test('getDocument is called only from getPdfDocument', () => {
