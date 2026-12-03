@@ -100,7 +100,15 @@ describe('CLI', () => {
         [['--silent', 'false', 'test.pdf', '--output-folder', '/out'], 'received 2 arguments: "false", "test.pdf".'],
         // An unquoted space in an option value splits it into a second positional.
         [['test.pdf', '--output-folder', 'My', 'Out'], 'received 2 arguments: "test.pdf", "Out".'],
-    ])('rejects more than one positional argument and names every one of them', async (args, received) => {
+        // Five arguments are the most that the error names in full.
+        [['a', 'b', 'c', 'd', 'e', '--output-folder', '/out'], 'received 5 arguments: "a", "b", "c", "d", "e".'],
+        // A shell glob that expands to many files names only the first five and counts the rest.
+        [['a', 'b', 'c', 'd', 'e', 'f', '--output-folder', '/out'], 'received 6 arguments: "a", "b", "c", "d", "e", and 1 more.'],
+        [
+            [...Array.from({ length: 1000 }, (_, index) => `scan-${index}.pdf`), '--output-folder', '/out'],
+            'received 1000 arguments: "scan-0.pdf", "scan-1.pdf", "scan-2.pdf", "scan-3.pdf", "scan-4.pdf", and 995 more.',
+        ],
+    ])('rejects more than one positional argument and names up to five of them', async (args, received) => {
         setArgv(...args);
         await run();
         expect(errorSpy).toHaveBeenCalledWith(`Error: Expected exactly one <pdf-file-path> but ${received}`);

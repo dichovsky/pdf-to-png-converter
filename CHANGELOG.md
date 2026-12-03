@@ -17,8 +17,13 @@ and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 - Migrated the visual tests to `png-visual-compare` 8.0.0. Pixelmatch 8 uses a new color-distance metric. A per-pixel threshold of `0.074` detects visible shifts from gray to teal. The golden images and the six-pixel acceptance threshold stay the same.
 - Rewrote project documentation in Simplified Technical English (ASD-STE100).
 
+### Documentation
+
+- Explained how to choose the output resolution in dpi: `viewportScale` is `dpi / 72`, because `1` renders one PDF point (1/72 inch) as one pixel. Added a resolution table to the README and changed the examples to use 300 dpi (issue #105).
+
 ### Fixed
 
+- CLI: When more than one positional argument is given (for example, when a shell glob expands to many files), the usage error names only the first five arguments and counts the rest.
 - Relative PDF inputs now open synchronously in the working directory at the time of the call. File reads remain asynchronous. Changing directories during a conversion can no longer select a different input file. Output writes that exceed a filesystem path limit report how to shorten the path.
 
 - Development tooling only (no change to the published package): `release:postcheck` now retries registry lookups for up to 5 minutes (21 attempts, 15 seconds apart) instead of 27 seconds while waiting for npm to index a newly published version.
