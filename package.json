@@ -78,17 +78,17 @@
         "pdfjs-dist": "~6.5.438"
     },
     "devDependencies": {
-        "@types/node": "^26.6.6",
-        "@vitest/coverage-v8": "^5.1.1",
+        "@types/node": "^26.6.12",
+        "@vitest/coverage-v8": "^5.1.2",
         "husky": "^9.1.7",
-        "lint-staged": "^17.6.0",
-        "oxfmt": "^0.80.0",
-        "oxlint": "^1.94.0",
-        "oxlint-tsgolint": "^7.0.2008",
+        "lint-staged": "^17.7.0",
+        "oxfmt": "^0.82.0",
+        "oxlint": "^1.97.0",
+        "oxlint-tsgolint": "^7.0.2009",
         "png-visual-compare": "8.0.0",
         "spdx-satisfies": "^6.0.1",
         "typescript": "~7.0.2",
-        "vitest": "^5.1.1"
+        "vitest": "^5.1.2"
     },
     "engines": {
         "node": ">=24"
