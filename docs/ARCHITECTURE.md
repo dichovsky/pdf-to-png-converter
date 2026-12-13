@@ -26,7 +26,7 @@ All library conversions start in `pdfToPng()` (`src/pdfToPng.ts`):
     - If the caller passes `disableFontFace: false`, the library uses `true`, because pdf.js has no Font Loading API in Node.js. This coercion emits process warning `PDF_TO_PNG_DISABLE_FONT_FACE_IGNORED` a maximum of one time for each thread.
     - Unless `returnMetadataOnly` is `true`, `pdfToPng()` immediately resolves a relative `outputFolder` against `process.cwd()`. Thus, later `process.chdir()` calls cannot redirect output.
 2. `getPdfFileBuffer()` in `src/pdfInput.ts` normalizes the input into an owned `Uint8Array` of `maxInputBytes` or less.
-3. Worker mode saves one copy of the PDF bytes on the main thread because the main-thread pdf.js loading task can detach its input buffer. `pdfToPng()` then awaits `warmUpWasmDecoders()`, which runs one time for each thread. Next, `getPdfDocument()` in `src/pdfjsLoader.ts` opens the main `PDFDocumentProxy` and passes `cMapUrl`, `standardFontDataUrl`, and `wasmUrl` resolved from the installed `pdfjs-dist` package (see [pdf.js assets](#pdfjs-assets)).
+3. Worker mode saves one copy of the PDF bytes on the main thread because the main-thread pdf.js loading task can detach its input buffer. Next, `getPdfDocument()` in `src/pdfjsLoader.ts` opens the main `PDFDocumentProxy` and passes `cMapUrl`, `standardFontDataUrl`, and `wasmUrl` resolved from the installed `pdfjs-dist` package (see [pdf.js assets](#pdfjs-assets)).
 4. `pdfToPng()` removes page numbers above `numPages` and resolves all page filenames. Then it validates disk filenames before it creates the output folder:
     - Each disk filename must be a flat host name of 255 units or less.
     - No two names can collide under `outputNameKey()` Unicode folding (see [Output](#output)).
@@ -94,10 +94,10 @@ Custom filenames must be non-empty and must not contain host path separators in 
 | ------------------------- | ------------------------------------------------------------------------------------------------------------ |
 | `src/index.ts`            | Four-item public library export surface                                                                      |
 | `src/types.ts`            | Public options, output union, page rotation, and verbosity enum                                              |
-| `src/const.ts`            | Defaults, input/path/filename/canvas/concurrency limits, pipeline window, wasm warm-up timeout, pdf.js names |
+| `src/const.ts`            | Defaults, input/path/filename/canvas/concurrency limits, pipeline window, pdf.js names                       |
 | `src/pdfToPng.ts`         | Option normalization, page/name planning, ordered scheduling, mode selection, output finalization, lifecycle |
 | `src/pdfInput.ts`         | Input-shape normalization, ownership, regular-file checks, bounded reads                                     |
-| `src/pdfjsLoader.ts`      | Cached dynamic pdf.js import, package asset folders, init parameters, wasm warning and warm-up, load cleanup |
+| `src/pdfjsLoader.ts`      | Cached dynamic pdf.js import, package asset folders, init parameters, wasm warning, load cleanup             |
 | `src/pageRenderer.ts`     | Metadata extraction, viewport guards, rotation normalization, canvas render/encode/cleanup                   |
 | `src/outputWriter.ts`     | Flat disk-name validation, folder preparation, realpath checks, exclusive-create writes                      |
 | `src/workerPool.ts`       | Worker protocol types, dynamic task dispatch, ordered error policy, finalization and teardown                |
@@ -133,7 +133,7 @@ Custom filenames must be non-empty and must not contain host path separators in 
 - `pdfjsAssetDirectory()` resolves the installed `pdfjs-dist` package one time through `require.resolve('pdfjs-dist/package.json')` and appends the folder names from `PDFJS_ASSET_DIRECTORIES` (`cmaps`, `standard_fonts`, `wasm`). It never uses `process.cwd()`.
 - `getPdfDocument()` passes `cMapUrl`, `standardFontDataUrl`, and `wasmUrl` as forward-slash directory paths ending in `/`.
 - The `wasm` directory contains `jbig2.wasm` (CCITT/JBIG2) and `openjpeg.wasm` (JPEG 2000). Without `wasmUrl`, pdf.js renders those images blank without throwing an error (issue #278). `warnIfWasmDecodersMissing()` checks that the two `.wasm` files are present. If a file is missing, it emits process warning `PDF_TO_PNG_WASM_MISSING` a maximum of one time for each thread.
-- Each conversion awaits the same per-thread warm-up promise from `warmUpWasmDecoders()` before it opens the input document (issue #288, mozilla/pdf.js#22131; remove under `BACKLOG.md` ARCH-018). The warm-up decodes a tiny built-in PDF that contains 8×8 CCITT G4 and JPEG 2000 images. A successful warm-up lets pdf.js cache both WebAssembly decoders. Conversion can proceed if the warm-up fails or the `WASM_WARM_UP_TIMEOUT_MS` (10 s) wait expires.
+- Up to `pdfjs-dist` 6.4.299, a CCITT, JBIG2, or JPEG 2000 conversion could stay pending forever when a concurrent main-thread conversion settled first (issue #288, mozilla/pdf.js#22131). `pdfjs-dist` 6.5.438 includes the upstream fix (mozilla/pdf.js#22145). `__tests__/pdf.to.png.concurrent.wasm.test.ts` guards against a regression.
 - When pdf.js decodes an image, it allocates a temporary canvas on the rendering thread. This canvas uses approximately 8 bytes for each declared pixel.
 - In `@napi-rs/canvas` 1.0.12+, a canvas of approximately 537 million pixels or more (> 2 GiB) is created, but it silently ignores drawing calls. Thus, Flate, JPEG, CCITT, or JBIG2 images are blank, and no error occurs. JPEG 2000 images above pdf.js's internal limit decode at reduced resolution, with a warning.
 - Each WebAssembly decoder instance also caps its heap at 2 GiB for each thread.
@@ -172,7 +172,7 @@ Custom filenames must be non-empty and must not contain host path separators in 
 - `comparePNG()` in `__tests__/comparePNG.ts` fails when a golden PNG is missing. It creates missing goldens only when `UPDATE_GOLDENS=1` and `CI` is unset or empty. It never overwrites existing golden files.
 - `__tests__/cli.compiled.test.ts` compiles `src/` to `test-results/cli-compiled-out` and tests the CLI in child processes.
 - Worker tests in `__tests__/pdf.to.png.worker.threads.test.ts` use `pdfToPngInWorkers()` to spy on `renderPagesInWorkerPool` and `renderPdfPage`.
-- `__tests__/loader.document.open.call.sites.test.ts` verifies that all main-thread document opens go through `getPdfDocument()` after `warmUpWasmDecoders()`.
+- `__tests__/loader.document.open.call.sites.test.ts` verifies that `getDocument()` is called only from `getPdfDocument()`, and that only `pdfToPng.ts` and `pageRenderWorker.ts` call `getPdfDocument()`.
 - `npm run check` runs clean, both type-checks, Oxfmt check, Oxlint (`--deny-warnings`), license check, and coverage tests.
 - The Husky pre-commit hook runs `lint-staged` with Oxlint (`--deny-warnings`) and Oxfmt.
 - `npm run build` cleans `out/` and `test-results/` and compiles production output to `out/`.

@@ -67,8 +67,8 @@ test('a relative outputFolder is anchored to the cwd at conversion start, not af
     }
 });
 
-// The folder is resolved before the call's first await, not after the input read, the wasm warm-up and the document
-// load. A process.chdir() made while the call is pending (by the caller, or by another conversion's outputFileMaskFunc)
+// The folder is resolved before the call's first await, not after the input read and the document load. A
+// process.chdir() made while the call is pending (by the caller, or by another conversion's outputFileMaskFunc)
 // therefore cannot move the output.
 test('a relative outputFolder is anchored at the call, so a later process.chdir() cannot redirect it', async () => {
     const baseDir = await fsPromises.mkdtemp(join(tmpdir(), 'pdf-to-png-invariant-'));

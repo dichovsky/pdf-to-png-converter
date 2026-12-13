@@ -26,14 +26,14 @@ The source tree has 11 modules:
 
 - `src/pdfToPng.ts` — Single conversion entrypoint and orchestrator. Handles option validation, defaults, page and filename planning, bounded scheduling, execution-mode selection, output finalization, and document teardown.
 - `src/pdfInput.ts` — Input validation, owned `Uint8Array` normalization, bounded single-handle file reads, and input-size enforcement.
-- `src/pdfjsLoader.ts` — Cached dynamic `pdfjs-dist` import, initialization parameters, installed package asset resolution (`cmaps`, `standard_fonts`, `wasm`), once-per-thread WebAssembly decoder warning and warm-up, and failed-load cleanup.
+- `src/pdfjsLoader.ts` — Cached dynamic `pdfjs-dist` import, initialization parameters, installed package asset resolution (`cmaps`, `standard_fonts`, `wasm`), once-per-thread WebAssembly decoder warning, and failed-load cleanup.
 - `src/pageRenderer.ts` — Page metadata extraction, pixel and rotation validation, canvas rendering, PNG encoding, and page/canvas cleanup.
 - `src/outputWriter.ts` — Disk filename validation, output-folder preparation, `realpath` checks, and exclusive-create file writes.
 - `src/workerPool.ts` — Worker protocol types, dynamic task dispatch, error selection, main-thread finalizers, and worker termination.
 - `src/pageRenderWorker.ts` — Compiled worker entrypoint. Loads one document lazily per worker and renders assigned pages.
 - `src/cli.ts` — CLI argument parser and runner. Calls the public `pdfToPng` function. Accepts one `<pdf-file-path>`, reads the password from `--pdf-file-password` or `PDF_TO_PNG_PASSWORD` (an empty variable counts as unset), and redirects main-thread pdf.js console output to `stderr` so metadata mode writes only JSON to `stdout`. The entrypoint check resolves `process.argv[1]` so extensionless, relative, and symlinked invocations run the CLI, while `require()` does not.
 - `src/types.ts` — Public option and output types, plus `VerbosityLevel`.
-- `src/const.ts` — Runtime defaults, resource and concurrency limits, pipeline window size, WebAssembly warm-up timeout, and pdf.js asset directory and decoder filenames.
+- `src/const.ts` — Runtime defaults, resource and concurrency limits, pipeline window size, and pdf.js asset directory and decoder filenames.
 - `src/index.ts` — Public re-exports only.
 
 Keep these 11 modules consolidated. Add a new module only when an independent implementation or lifecycle boundary requires it. See `docs/ARCHITECTURE.md` for details.
@@ -50,7 +50,6 @@ Keep these 11 modules consolidated. Add a new module only when an independent im
 8. `pdfDocument.loadingTask.destroy()` runs in `finally`. Pages, canvases, failed document loads, finalizers, and workers all have paired cleanup paths.
 9. `pdfjsAssetDirectory()` resolves `cmaps`, `standard_fonts`, and `wasm` from the installed `pdfjs-dist` package, never from `process.cwd()`. `getPdfDocument()` passes `cMapUrl`, `standardFontDataUrl`, and `wasmUrl`. Without `wasmUrl`, CCITT, JBIG2, and JPEG 2000 images render blank without an error (issue #278).
 10. `warnIfWasmDecodersMissing()` runs at most once per thread on the main thread, after the metadata-only return and before output-folder creation. It emits process warning `PDF_TO_PNG_WASM_MISSING` if `jbig2.wasm` or `openjpeg.wasm` is missing. It does not detect runtime decode errors.
-11. `pdfToPng()` awaits `warmUpWasmDecoders()` before every main-thread `getPdfDocument()` call so pdf.js caches both WebAssembly decoders before opening caller documents (unless warm-up fails or exceeds `WASM_WARM_UP_TIMEOUT_MS`; issue #288, mozilla/pdf.js#22131). Do not open a main-thread document without awaiting warm-up (`__tests__/loader.document.open.call.sites.test.ts` enforces this). Remove warm-up under `BACKLOG.md` ARCH-018.
 
 `pagesToProcess` must be a real `Array` of positive integers. Typed arrays, `Set`s, strings, array-like objects, and sparse arrays fail validation before any I/O. Page numbers above the document page count are ignored. Duplicate page numbers run as separate tasks and succeed unless disk output filenames collide.
 
@@ -107,7 +106,7 @@ Test inputs live in `test-data/`; test outputs and coverage reports go to `test-
 
 `__tests__/cli.compiled.test.ts` compiles `src/` into `test-results/cli-compiled-out` (avoiding `out/`) and spawns the compiled CLI in child processes.
 
-`__tests__/pdfjs.assets.test.ts` verifies the installed `cmaps`, `standard_fonts`, and `wasm` contents and top-level `pdfjs-dist` directories against `__tests__/test-data-constants.ts`. When upgrading `pdfjs-dist`, review all top-level directories, keep golden PNGs unchanged unless a rendering change is expected, and run the worker parity suite.
+`__tests__/pdfjs.assets.test.ts` verifies the installed `cmaps`, `standard_fonts`, and `wasm` contents and top-level `pdfjs-dist` directories against `__tests__/test-data-constants.ts`. When upgrading `pdfjs-dist`, review all top-level directories, keep golden PNGs unchanged unless a rendering change is expected, and run the worker parity suite and `__tests__/pdf.to.png.concurrent.wasm.test.ts` (issue #288, mozilla/pdf.js#22131, fixed upstream in `pdfjs-dist` 6.5.438).
 
 `comparePNG` (`__tests__/comparePNG.ts`) fails if a golden PNG is missing and never overwrites existing golden files. To create a missing golden locally, run with `UPDATE_GOLDENS=1` (blocked when `CI` is set), inspect the image, and commit it. To update an existing golden, delete it first.
 
