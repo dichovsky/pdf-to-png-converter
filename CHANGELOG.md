@@ -9,18 +9,20 @@ and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 
 ## [Unreleased]
 
+## [5.0.0] — 2026-12-03
+
 ### Changed
 
-- Raised the minimum Node.js runtime version to `>=24` (removed Node.js 22 support). Migrated the contributor toolchain (`.nvmrc`, `Dockerfile`, and Windows CI) to Node.js 26, and updated the Ubuntu CI test matrix to Node.js 24 and 26.
-- Updated `pdfjs-dist` to `~6.5.438` and `@napi-rs/canvas` to `~1.1.1`. Added the two QuickJS license files from `pdfjs-dist` 6.5.438 to the WebAssembly asset check.
-- Moved all maintained code to TypeScript 7. Node runs maintenance scripts directly. Oxlint checks types and Oxfmt formats source and documentation. Updated Vitest and its coverage provider to 5.1.1. Pinned npm 12.2.3 in the publish workflow.
+- **Breaking (major):** Raised the minimum Node.js runtime version from `>=22.13.0` to `>=24`. Node.js 22 and 23 are no longer supported. The public API, exports, options, defaults, and output shapes are the same as in 4.3.0. Migrated the contributor toolchain (`.nvmrc`, `Dockerfile`, and Windows CI) to Node.js 26, and updated the Ubuntu CI test matrix to Node.js 24 and 26.
+- Updated `pdfjs-dist` from `~6.4.299` to `~6.5.438` and `@napi-rs/canvas` from `~1.0.13` to `~1.2.1`. The golden images stay the same. Added the two QuickJS license files from `pdfjs-dist` 6.5.438 to the WebAssembly asset check.
+- Moved all maintained code to TypeScript 7. Node runs maintenance scripts directly. Oxlint checks types and Oxfmt formats source and documentation (they replace ESLint and Prettier). Updated Vitest and its coverage provider to 5.1.2. Pinned npm 12.2.3 in the publish workflow.
 - Migrated the visual tests to `png-visual-compare` 8.0.0. Pixelmatch 8 uses a new color-distance metric. A per-pixel threshold of `0.074` detects visible shifts from gray to teal. The golden images and the six-pixel acceptance threshold stay the same.
 - Rewrote project documentation in Simplified Technical English (ASD-STE100).
 
 ### Fixed
 
-- Relative PDF inputs now open synchronously in the working directory at the time of the call. File reads remain asynchronous. Changing directories during a conversion can no longer select a different input file. Output writes that exceed a filesystem path limit report how to shorten the path.
-
+- Relative PDF inputs now open synchronously in the working directory at the time of the call. File reads remain asynchronous. Changing directories during a conversion can no longer select a different input file. On Windows, open errors for relative inputs show the relative path that the caller supplied.
+- When an output write fails with `ENAMETOOLONG`, the error message now tells you to shorten the output filename or its parent directory path. The error keeps the original `code`, `errno`, `path`, `syscall`, and `cause`.
 - Development tooling only (no change to the published package): `release:postcheck` now retries registry lookups for up to 5 minutes (21 attempts, 15 seconds apart) instead of 27 seconds while waiting for npm to index a newly published version.
 
 ## [4.3.0] — 2026-10-27
@@ -309,7 +311,8 @@ and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 - File path and `ArrayBuffer` input support
 - `outputFolder`, `viewportScale`, `pdfFilePassword`, `disableFontFace`, `useSystemFonts`, `enableXfa` options
 
-[Unreleased]: https://github.com/dichovsky/pdf-to-png-converter/compare/v4.3.0...HEAD
+[Unreleased]: https://github.com/dichovsky/pdf-to-png-converter/compare/v5.0.0...HEAD
+[5.0.0]: https://github.com/dichovsky/pdf-to-png-converter/compare/v4.3.0...v5.0.0
 [4.3.0]: https://github.com/dichovsky/pdf-to-png-converter/compare/v4.2.1...v4.3.0
 [4.2.1]: https://github.com/dichovsky/pdf-to-png-converter/compare/v4.2.0...v4.2.1
 [4.2.0]: https://github.com/dichovsky/pdf-to-png-converter/compare/v4.1.1...v4.2.0
