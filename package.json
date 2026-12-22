@@ -1,6 +1,6 @@
 {
     "name": "pdf-to-png-converter",
-    "version": "4.3.0",
+    "version": "5.0.0",
     "description": "Node.js utility to convert PDF file/buffer pages to PNG files/buffers. No build-time compilation required — pre-built native binaries included for all major platforms.",
     "keywords": [
         "pdf",
@@ -81,9 +81,9 @@
         "@types/node": "^26.6.6",
         "@vitest/coverage-v8": "^5.1.1",
         "husky": "^9.1.7",
-        "lint-staged": "^17.6.0",
-        "oxfmt": "^0.80.0",
-        "oxlint": "^1.94.0",
+        "lint-staged": "^17.6.3",
+        "oxfmt": "^0.81.0",
+        "oxlint": "^1.96.0",
         "oxlint-tsgolint": "^7.0.2008",
         "png-visual-compare": "8.0.0",
         "spdx-satisfies": "^6.0.1",
