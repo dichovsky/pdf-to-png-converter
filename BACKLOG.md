@@ -26,9 +26,7 @@
 
 ## 🖥️ CLI / DX
 
-- [ ] 🟢 🐛 CLI-002 CLI: truncate the argument list in the multiple-path usage error
-    - The error prints all extra arguments. When a shell glob expands to many files, this causes too much output.
-    - Print only the first few arguments and the total count.
+_No open items._
 
 ## 🛡️ SEC / QA
 

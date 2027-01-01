@@ -117,7 +117,7 @@ npx pdf-to-png-converter my-document.pdf --output-folder ./output
 **Options:**
 
 - `--output-folder <dir>`: Directory where PNG files are saved. Required for image conversion. Existing files are never overwritten (`EEXIST`).
-- `--viewport-scale <number>`: Scale factor for each page viewport (default: `1`, maximum: `100`).
+- `--viewport-scale <number>`: Scale factor for each page viewport (default: `1`, maximum: `100`). `1` is 72 dpi. For a resolution in dpi, pass dpi / 72, for example `4.1667` for 300 dpi (see [Choose the Output Resolution (DPI)](#choose-the-output-resolution-dpi)).
 - `--use-system-fonts`: Use fonts installed on the host system as a fallback.
 - `--disable-font-face <true|false|1|0>`: Draw glyphs as vector paths (default: `true`; pdf.js continues to use embedded fonts). If you pass `false`, the library ignores it, uses `true`, and emits process warning `PDF_TO_PNG_DISABLE_FONT_FACE_IGNORED`, because pdf.js has no Font Loading API in Node.js.
 - `--enable-xfa <true|false|1|0>`: Render XFA forms.
@@ -181,7 +181,8 @@ A `string` input is treated as a file path of at most 4096 characters. Longer st
                                      // and names over 255 units (UTF-16 code units on macOS/Windows, UTF-8 bytes elsewhere).
 
     // Rendering Options
-    viewportScale?: number,          // Scale factor (default: 1.0, max: 100).
+    viewportScale?: number,          // Scale factor (default: 1.0, max: 100). 1 = 72 dpi, so use dpi / 72
+                                     // (e.g. 300 / 72 for 300 dpi). See "Choose the Output Resolution (DPI)".
                                      // Pages exceeding 100,000,000 total pixels or 1,000,000 pixels per side
                                      // fail validation. Reduce viewportScale if a large page exceeds these limits.
 
@@ -234,7 +235,7 @@ import { pdfToPng, VerbosityLevel } from 'pdf-to-png-converter';
 
 const pngPages = await pdfToPng('document.pdf', {
     // Rendering
-    viewportScale: 2.0, // 2x zoom for higher resolution
+    viewportScale: 300 / 72, // 300 dpi (1 = 72 dpi)
     useSystemFonts: true, // Fallback to system fonts
 
     // Output
@@ -250,6 +251,31 @@ const pngPages = await pdfToPng('document.pdf', {
     verbosityLevel: VerbosityLevel.WARNINGS, // Log warnings
 });
 ```
+
+### Choose the Output Resolution (DPI)
+
+The default output is small: `viewportScale: 1` renders one PDF point as one pixel, which is 72 dpi. PDF page sizes are in points (1/72 inch). Thus, to render at a resolution in dots per inch, set `viewportScale` to `dpi / 72`:
+
+```typescript
+const pngPages = await pdfToPng('document.pdf', {
+    outputFolder: './output',
+    viewportScale: 300 / 72, // 300 dpi
+});
+```
+
+| Resolution | `viewportScale` | US Letter (612 × 792 pt) | A4 (595.28 × 841.89 pt) | Typical use                |
+| ---------- | --------------- | ------------------------ | ----------------------- | -------------------------- |
+| 72 dpi     | `1` (default)   | 612 × 792 px             | 595 × 841 px            | Thumbnails                 |
+| 96 dpi     | `96 / 72`       | 816 × 1056 px            | 793 × 1122 px           | Screen preview             |
+| 150 dpi    | `150 / 72`      | 1275 × 1650 px           | 1240 × 1753 px          | Readable on screen, email  |
+| 200 dpi    | `200 / 72`      | 1700 × 2200 px           | 1653 × 2338 px          | OCR (minimum)              |
+| 300 dpi    | `300 / 72`      | 2550 × 3300 px           | 2480 × 3507 px          | Print, OCR                 |
+| 600 dpi    | `600 / 72`      | 5100 × 6600 px           | 4960 × 7015 px          | High-quality print, detail |
+
+- To render a page at a fixed pixel width, read the page width at `viewportScale: 1` with `returnMetadataOnly: true`, then set `viewportScale` to `targetWidth / width`.
+- Memory use increases with the square of the scale: a 300 dpi page has approximately 17 times the pixels of a 72 dpi page.
+- The canvas limit is 100,000,000 pixels. Thus, the maximum resolution for a Letter or A4 page is approximately 1,000 dpi.
+- On the CLI, pass the calculated value, for example `--viewport-scale 4.1667` for 300 dpi.
 
 ### Convert Specific Pages
 

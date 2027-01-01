@@ -10,7 +10,7 @@ export const HELP_TEXT = `Usage: pdf-to-png-converter <pdf-file-path> [options]
 
 Options:
   --output-folder <dir>             Folder path where PNG files will be written (required unless --return-metadata-only)
-  --viewport-scale <number>         Scale factor applied to each page viewport
+  --viewport-scale <number>         Scale factor applied to each page viewport (1 = 72 dpi; use dpi / 72, e.g. 4.1667 for 300 dpi)
   --use-system-fonts                Attempt to use fonts installed on the host system
   --disable-font-face <true|false>  Draw glyphs as paths (true/false/1/0, default true; false is coerced to true with a process warning)
   --enable-xfa <true|false>         Process XFA form data (true/false/1/0)
@@ -97,6 +97,16 @@ function parseNumber(value: string | undefined, errorMessage: string, integer = 
     return parsed;
 }
 
+/** Maximum number of positional arguments that the multiple-path usage error names. A shell glob can expand to thousands. */
+const MAX_LISTED_POSITIONALS = 5;
+
+/** Lists the first {@link MAX_LISTED_POSITIONALS} positional arguments as JSON strings and counts the rest. */
+function describePositionals(positionals: string[]): string {
+    const listed = positionals.slice(0, MAX_LISTED_POSITIONALS).map((argument) => JSON.stringify(argument));
+    const omitted = positionals.length - listed.length;
+    return omitted > 0 ? `${listed.join(', ')}, and ${omitted} more` : listed.join(', ');
+}
+
 /** The password from `PDF_TO_PNG_PASSWORD`, which unlike `--pdf-file-password` other local users cannot read from a process listing. Empty means unset. */
 function passwordFromEnvironment(): string | undefined {
     const password = process.env.PDF_TO_PNG_PASSWORD;
@@ -110,8 +120,10 @@ function buildConversion(
     const pdfFilePath = positionals[0];
     if (!pdfFilePath) throw new UsageError('<pdf-file-path> is required.', true);
     if (positionals.length > 1) {
-        const received = positionals.map((argument) => JSON.stringify(argument)).join(', ');
-        throw new UsageError(`Expected exactly one <pdf-file-path> but received ${positionals.length} arguments: ${received}.`, true);
+        throw new UsageError(
+            `Expected exactly one <pdf-file-path> but received ${positionals.length} arguments: ${describePositionals(positionals)}.`,
+            true,
+        );
     }
 
     const rawOptions: PdfToPngOptions = {

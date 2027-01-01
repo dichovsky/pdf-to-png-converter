@@ -9,6 +9,8 @@ export interface PdfToPngOptions {
     /**
      * Scale factor applied to each page viewport before rendering.
      * Values above `1` produce larger, higher-resolution images; values below `1` produce smaller images.
+     * PDF page sizes are in points (1/72 inch), so `1` renders at 72 dpi. For a resolution in dots per inch, use
+     * `dpi / 72` (for example, `300 / 72` for 300 dpi).
      * Must be a finite positive number. The maximum value is `100`. Values above this limit throw immediately.
      * If the rendered size of a page is more than the canvas limits, the page is rejected before a canvas is
      * allocated.
