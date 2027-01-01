@@ -2,7 +2,7 @@ import { existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { PDFDocumentProxy } from 'pdfjs-dist';
-import { afterEach, beforeAll, describe, expect, test, vi, type MockInstance } from 'vitest';
+import { afterEach, describe, expect, test, vi, type MockInstance } from 'vitest';
 import * as pageRenderer from '../src/pageRenderer.js';
 import type { PageRenderResult } from '../src/pageRenderer.js';
 import * as pdfjsLoader from '../src/pdfjsLoader.js';
@@ -14,9 +14,6 @@ import * as workerPool from '../src/workerPool.js';
  * Pins the planning and scheduling contract of pdfToPng() against a mocked document, so it needs no real pdf.js render and
  * no worker thread: requested page order, the option snapshot, flag precedence and which modes never reach the worker pool.
  */
-
-// Run the real one-time wasm warm-up (issue #288) first; the mocks below replace getPdfDocument for the conversions only.
-beforeAll(() => pdfjsLoader.warmUpWasmDecoders());
 
 afterEach(() => {
     vi.restoreAllMocks();

@@ -16,6 +16,7 @@ and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 - Moved all maintained code to TypeScript 7. Node runs maintenance scripts directly. Oxlint checks types and Oxfmt formats source and documentation. Updated Vitest and its coverage provider to 5.1.1. Pinned npm 12.2.3 in the publish workflow.
 - Migrated the visual tests to `png-visual-compare` 8.0.0. Pixelmatch 8 uses a new color-distance metric. A per-pixel threshold of `0.074` detects visible shifts from gray to teal. The golden images and the six-pixel acceptance threshold stay the same.
 - Rewrote project documentation in Simplified Technical English (ASD-STE100).
+- Removed the one-time WebAssembly decoder warm-up that the first `pdfToPng()` call in each thread ran before it opened the caller's PDF (added in 4.3.0 for issue #288). `pdfjs-dist` 6.5.438 includes the upstream fix for mozilla/pdf.js#22131 (mozilla/pdf.js#22145), so concurrent main-thread conversions of CCITT, JBIG2, or JPEG 2000 PDFs settle without it. The first call no longer pays about 60 ms for the warm-up.
 
 ### Fixed
 
